@@ -1,0 +1,281 @@
+<!-- Created: 2026-05-22 16:40:23 -->
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>상식 퀴즈 게임</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <!-- ───── 홈 화면 ───── -->
+    <div id="screen-home" class="screen active">
+      <div class="card">
+        <h1 class="title">🧠 상식 퀴즈</h1>
+        <p class="subtitle">닉네임을 입력하고 시작하세요</p>
+
+        <input
+          id="nickname-input"
+          class="nickname-input"
+          type="text"
+          maxlength="10"
+          placeholder="닉네임 (최대 10자)"
+          autocomplete="off"
+        />
+
+        <div id="personal-best" class="personal-best hidden">
+          <span>🏆 나의 최고 기록</span>
+          <strong id="personal-best-score"></strong>
+        </div>
+
+        <div class="home-buttons">
+          <button id="btn-to-mode" class="btn-primary">게임 시작</button>
+          <div class="home-row">
+            <button id="btn-to-leaderboard" class="btn-secondary">🏅 순위표</button>
+            <button id="btn-to-dashboard"   class="btn-secondary">📊 내 통계</button>
+          </div>
+        </div>
+
+        <button id="btn-dark-toggle" class="btn-theme">🌙 다크모드</button>
+      </div>
+    </div>
+
+    <!-- ───── 모드 선택 화면 ───── -->
+    <div id="screen-mode" class="screen">
+      <div class="card">
+        <div class="screen-header">
+          <button id="btn-mode-back" class="btn-back">← 홈</button>
+          <h2>게임 설정</h2>
+        </div>
+
+        <p class="field-label">게임 모드</p>
+        <div class="mode-cards">
+          <label class="mode-card">
+            <input type="radio" name="game-mode" value="full" checked />
+            <span class="mode-name">전체 도전</span>
+            <span class="mode-desc">40문제 · 제한 없음</span>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="game-mode" value="category" />
+            <span class="mode-name">카테고리별</span>
+            <span class="mode-desc">10문제 · 제한 없음</span>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="game-mode" value="speed" />
+            <span class="mode-name">스피드 퀴즈</span>
+            <span class="mode-desc">20문제 · 15초 제한</span>
+          </label>
+        </div>
+
+        <div id="category-field" class="field hidden">
+          <label for="category-select">카테고리</label>
+          <select id="category-select">
+            <option value="한국사">한국사</option>
+            <option value="과학">과학</option>
+            <option value="지리">지리</option>
+            <option value="일반상식">일반상식</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="difficulty-select">난이도 필터</label>
+          <select id="difficulty-select">
+            <option value="all">전체</option>
+            <option value="하">하</option>
+            <option value="중">중</option>
+            <option value="상">상</option>
+          </select>
+        </div>
+
+        <button id="btn-start" class="btn-primary">게임 시작</button>
+      </div>
+    </div>
+
+    <!-- ───── 퀴즈 화면 ───── -->
+    <div id="screen-quiz" class="screen">
+      <div class="card">
+        <!-- 상단: 뱃지 + 점수 + 일시정지 -->
+        <div class="quiz-topbar">
+          <div class="badges">
+            <span id="category-badge"   class="badge badge-category"></span>
+            <span id="difficulty-badge" class="badge badge-difficulty"></span>
+            <span id="mode-badge"       class="badge badge-mode"></span>
+          </div>
+          <div class="topbar-right">
+            <span id="current-score" class="current-score">0점</span>
+            <button id="btn-pause" class="btn-icon" title="일시정지 (P)">⏸</button>
+          </div>
+        </div>
+
+        <!-- 타이머 (스피드 모드) -->
+        <div id="timer-container" class="timer-container hidden">
+          <div class="timer-bar-bg">
+            <div id="timer-bar" class="timer-bar timer-green"></div>
+          </div>
+          <span id="timer-text" class="timer-text">15</span>
+        </div>
+
+        <!-- 진행률 -->
+        <div class="progress-row">
+          <span id="progress-text" class="progress-text"></span>
+          <span id="combo-display" class="combo-display hidden"></span>
+        </div>
+        <div class="progress-bar">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+
+        <!-- 문제 -->
+        <p id="question-text" class="question-text"></p>
+
+        <!-- 선택지 -->
+        <div id="options-container" class="options-container"></div>
+
+        <!-- 힌트 버튼 -->
+        <button id="btn-hint" class="btn-hint">
+          💡 힌트 (<span id="hint-count">3</span>회 남음)
+        </button>
+
+        <!-- 피드백 -->
+        <div id="feedback" class="feedback hidden">
+          <p id="feedback-result"       class="feedback-result"></p>
+          <p id="feedback-score-detail" class="feedback-score-detail hidden"></p>
+          <p id="feedback-explanation"  class="feedback-explanation"></p>
+          <button id="btn-next" class="btn-primary">다음 문제 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ───── 결과 화면 ───── -->
+    <div id="screen-result" class="screen">
+      <div class="card">
+        <h2 class="title">게임 종료!</h2>
+
+        <div class="result-grid">
+          <div class="result-item">
+            <span class="result-label">총점</span>
+            <span id="result-score"    class="result-value"></span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">정답 수</span>
+            <span id="result-correct"  class="result-value"></span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">정답률</span>
+            <span id="result-rate"     class="result-value"></span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">평균 응답</span>
+            <span id="result-avg-time" class="result-value"></span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">최장 연속</span>
+            <span id="result-streak"   class="result-value"></span>
+          </div>
+        </div>
+
+        <p class="section-title">카테고리별 성적</p>
+        <table class="category-table">
+          <thead>
+            <tr><th>카테고리</th><th>정답</th><th>정답률</th></tr>
+          </thead>
+          <tbody id="category-stats-body"></tbody>
+        </table>
+
+        <div class="result-actions">
+          <button id="btn-share"  class="btn-secondary">📋 결과 복사</button>
+          <button id="btn-restart" class="btn-primary">다시 하기</button>
+        </div>
+        <button id="btn-result-home" class="btn-back-wide">🏠 홈으로</button>
+      </div>
+    </div>
+
+    <!-- ───── 순위표 화면 ───── -->
+    <div id="screen-leaderboard" class="screen">
+      <div class="card">
+        <div class="screen-header">
+          <button id="btn-leaderboard-back" class="btn-back">← 홈</button>
+          <h2>🏅 순위표</h2>
+        </div>
+
+        <div class="tabs" id="leaderboard-tabs">
+          <button class="tab active" data-period="all">전체</button>
+          <button class="tab" data-period="daily">오늘</button>
+          <button class="tab" data-period="weekly">이번 주</button>
+        </div>
+
+        <div class="filter-row">
+          <label>카테고리:</label>
+          <select id="leaderboard-category">
+            <option value="all">전체</option>
+            <option value="한국사">한국사</option>
+            <option value="과학">과학</option>
+            <option value="지리">지리</option>
+            <option value="일반상식">일반상식</option>
+          </select>
+        </div>
+
+        <table class="rank-table">
+          <thead>
+            <tr><th>순위</th><th>닉네임</th><th>점수</th><th>정답률</th></tr>
+          </thead>
+          <tbody id="leaderboard-body"></tbody>
+        </table>
+        <div id="leaderboard-empty" class="empty-state hidden">
+          아직 기록이 없습니다.<br />게임을 플레이하면 여기에 표시됩니다.
+        </div>
+      </div>
+    </div>
+
+    <!-- ───── 대시보드 화면 ───── -->
+    <div id="screen-dashboard" class="screen">
+      <div class="card">
+        <div class="screen-header">
+          <button id="btn-dashboard-back" class="btn-back">← 홈</button>
+          <h2>📊 내 통계</h2>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <span class="stat-label">총 플레이</span>
+            <span id="stat-play-count"   class="stat-value"></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">최고 점수</span>
+            <span id="stat-best-score"   class="stat-value"></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">평균 점수</span>
+            <span id="stat-avg-score"    class="stat-value"></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">평균 정답률</span>
+            <span id="stat-avg-accuracy" class="stat-value"></span>
+          </div>
+        </div>
+
+        <p class="section-title">카테고리별 정답률</p>
+        <div id="category-accuracy-bars" class="accuracy-bars"></div>
+
+        <p class="section-title">최근 게임 점수 추이</p>
+        <div id="score-chart-container" class="chart-container"></div>
+      </div>
+    </div>
+
+    <!-- ───── 일시정지 오버레이 ───── -->
+    <div id="pause-overlay" class="pause-overlay hidden">
+      <div class="pause-card">
+        <p class="pause-title">⏸ 일시정지</p>
+        <p class="pause-score">현재 점수: <strong id="pause-score-val"></strong></p>
+        <p class="pause-hint">키보드: <kbd>Esc</kbd> 또는 <kbd>P</kbd></p>
+        <button id="btn-resume" class="btn-primary">계속하기</button>
+      </div>
+    </div>
+
+    <!-- ───── 토스트 ───── -->
+    <div id="toast" class="toast"></div>
+
+    <script src="js/data.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
