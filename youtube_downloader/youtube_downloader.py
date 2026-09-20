@@ -14,6 +14,14 @@ from PyQt6.QtGui import QFont, QTextCursor, QPainter, QColor, QPen, QBrush, QPai
 
 FFMPEG_AVAILABLE = shutil.which("ffmpeg") is not None
 
+# YouTube가 web 클라이언트에 서명 검증을 강화하면서 HTTP 403 Forbidden이
+# 자주 발생한다. android/ios 클라이언트는 서명 검증이 없어 403을 우회할 수 있으므로
+# 모든 요청에 공통으로 적용한다.
+# 주의: User-Agent를 android로 고정하면 재생목록/채널 탭 페이지(youtube:tab) HTML 파싱이
+# 깨지므로("Unable to recognize tab page") http_headers는 건드리지 않고
+# extractor_args의 player_client만 지정한다.
+YT_EXTRACTOR_ARGS = {"youtube": {"player_client": ["android", "web", "ios"]}}
+
 # ── Pac-Man palette ─────────────────────────────────────────────────────────
 BG          = "#000000"
 MAZE        = "#2121DE"
@@ -467,7 +475,12 @@ class MainWindow(QMainWindow):
             self.signals.status.emit("ᗧ···  재생목록 정보 로딩 중...")
             self.signals.log.emit("ᗧ  재생목록 정보를 가져오는 중입니다...", "info")
 
-            with yt_dlp.YoutubeDL({"quiet": True, "extract_flat": True}) as ydl:
+            extract_opts = {
+                "quiet": True,
+                "extract_flat": True,
+                "extractor_args": YT_EXTRACTOR_ARGS,
+            }
+            with yt_dlp.YoutubeDL(extract_opts) as ydl:
                 info = ydl.extract_info(url, download=False)
 
             if info is None:
@@ -506,6 +519,9 @@ class MainWindow(QMainWindow):
                     "no_warnings": True,
                     "progress_hooks": [self._make_hook(idx, total)],
                     "postprocessors": postprocessors,
+                    "extractor_args": YT_EXTRACTOR_ARGS,
+                    "retries": 5,
+                    "fragment_retries": 5,
                 }
                 if merge_fmt:
                     ydl_opts["merge_output_format"] = merge_fmt
@@ -515,7 +531,16 @@ class MainWindow(QMainWindow):
                         ydl.download([video_url])
                     self.signals.log.emit(f"   ★ CLEAR!  {title}", "success")
                 except Exception as e:
-                    self.signals.log.emit(f"   ᗣ ERROR: {e}", "error")
+                    # android 클라이언트로도 403이 계속되면 web_creator 클라이언트로 한 번 더 재시도
+                    self.signals.log.emit(f"   ᗣ ERROR: {e}  — 재시도 중...", "error")
+                    try:
+                        retry_opts = dict(ydl_opts)
+                        retry_opts["extractor_args"] = {"youtube": {"player_client": ["web_creator", "tv"]}}
+                        with yt_dlp.YoutubeDL(retry_opts) as ydl:
+                            ydl.download([video_url])
+                        self.signals.log.emit(f"   ★ CLEAR! (재시도 성공)  {title}", "success")
+                    except Exception as e2:
+                        self.signals.log.emit(f"   ᗣ ERROR: {e2}", "error")
 
             self.signals.progress.emit(100)
             if not self.cancel_flag:
