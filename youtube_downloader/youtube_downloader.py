@@ -3,7 +3,21 @@ import os
 import shutil
 import threading
 import math
-import yt_dlp
+
+# 시스템 python3로 실행했는데 의존성이 없으면, 프로젝트 venv의 파이썬으로 자동 재실행한다.
+try:
+    import yt_dlp
+    import PyQt6  # noqa: F401
+except ModuleNotFoundError as _e:
+    _venv_py = os.path.join(os.path.dirname(os.path.abspath(__file__)), "venv", "bin", "python")
+    if os.path.exists(_venv_py) and os.path.realpath(sys.prefix) != os.path.realpath(
+        os.path.join(os.path.dirname(_venv_py), "..")
+    ):
+        os.execv(_venv_py, [_venv_py, os.path.abspath(__file__), *sys.argv[1:]])
+    sys.exit(
+        f"필요한 모듈이 없습니다: {_e.name}\n"
+        "설치: python3 -m venv venv && venv/bin/pip install PyQt6 yt-dlp"
+    )
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
